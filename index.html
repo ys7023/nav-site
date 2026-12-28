@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宝藏跳转 · 我的网址导航</title>
+<style>
+:root{
+  --canvas:#F4F6F9;
+  --ink:#1A2233;
+  --muted:#667085;
+  --line:rgba(26,34,51,.10);
+  --accent:#2B6CFF;
+  --accent-soft:rgba(43,108,255,.10);
+  --card:#FFFFFF;
+  --gut:clamp(20px,4vw,64px);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --r-card:14px;
+  --r-tile:12px;
+  --r-pill:999px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--canvas);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button,a[href]{min-height:24px}
+.wrap{padding-inline:var(--gut);max-width:1200px;margin-inline:auto;width:100%}
+.ic{width:20px;height:20px;flex:none}
+
+/* ── 顶栏 ─────────────────────────────── */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(244,246,249,.88);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:20px;padding-block:14px;
+  max-width:1200px;margin-inline:auto;width:100%}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:var(--accent);color:#fff;
+  display:grid;place-items:center}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:.01em}
+.brand-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.topbar-search{flex:1;display:flex;align-items:center;gap:10px;max-width:520px;margin-inline:auto;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);
+  padding:9px 16px;color:var(--muted)}
+.topbar-search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--ink)}
+.btn-add{display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:#fff;
+  border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;white-space:nowrap}
+.btn-add .ic{width:17px;height:17px}
+
+/* ── 首屏 ─────────────────────────────── */
+.hero{padding:clamp(36px,6vw,64px) 0 28px}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:clamp(24px,3vw,44px);align-items:center;max-width:720px;margin-inline:auto;text-align:center}
+.hero-media{position:relative}
+.hero-media img{width:100%;height:auto;border-radius:22px;box-shadow:0 20px 50px rgba(26,34,51,.14)}
+.hero-media::after{content:"";position:absolute;inset:0;border-radius:22px;border:1px solid var(--line);pointer-events:none}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--accent);
+  font-weight:600;font-size:13px;letter-spacing:.02em;margin-bottom:16px}
+.hero h1{font-size:clamp(28px,3.6vw,40px);line-height:1.18;font-weight:800;letter-spacing:-.01em;max-width:18em;margin-inline:auto}
+.hero p{margin-top:14px;color:var(--muted);font-size:16px;max-width:34em;margin-inline:auto}
+.hero-search{margin-top:28px;display:flex;align-items:center;gap:12px;background:var(--card);
+  border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 20px;
+  box-shadow:0 10px 30px rgba(26,34,51,.07);max-width:620px;margin-inline:auto}
+.hero-search .ic{color:var(--muted)}
+.hero-search input{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:transparent}
+.hero-search .go{background:var(--accent);color:#fff;border-radius:12px;padding:12px 22px;font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:var(--r-pill);
+  background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:500}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .ic{width:15px;height:15px}
+
+/* ── 分类筛选 ─────────────────────────── */
+.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-block:26px 18px}
+.filter-pill{padding:8px 16px;border-radius:var(--r-pill);background:var(--card);
+  border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ink)}
+.filter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter-count{margin-left:auto;color:var(--muted);font-size:13px}
+
+/* ── 分区 ─────────────────────────────── */
+.section{padding-block:26px}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.sec-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
+.sec-icon .ic{width:19px;height:19px}
+.sec-head h2{font-size:18px;font-weight:700}
+.sec-head .desc{color:var(--muted);font-size:13px;margin-left:2px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+
+/* ── 网址卡片 ─────────────────────────── */
+.card{position:relative;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-card);padding:18px;display:flex;gap:15px;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(26,34,51,.10);border-color:rgba(26,34,51,.18)}
+.card-link{display:flex;gap:15px;flex:1;min-width:0}
+.tile{width:46px;height:46px;border-radius:var(--r-tile);display:grid;place-items:center;flex:none;
+  background:#F2F4F7;border:1px solid var(--line);color:var(--fg)}
+.tile img{width:26px;height:26px;object-fit:contain}
+.tile .ic{width:22px;height:22px}
+.card-body{min-width:0;flex:1}
+.card-name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-desc{color:var(--muted);font-size:13px;margin-top:4px;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card-domain{margin-top:7px;font-size:12px;color:var(--muted);
+  font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
+.card-actions{position:absolute;top:14px;right:14px;display:flex;gap:6px;opacity:0;
+  transition:opacity .2s var(--ease)}
+.card:hover .card-actions{opacity:1}
+.act{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:#F2F4F7;color:var(--muted)}
+.act:hover{background:var(--accent-soft);color:var(--accent)}
+.act.act-del:hover{background:rgba(214,48,49,.10);color:#D63031}
+.act .ic{width:15px;height:15px}
+mark{background:rgba(43,108,255,.16);color:var(--accent);border-radius:3px;padding:0 1px}
+
+/* 分类配色（同一分区同色系） */
+.tone-star{--bg:var(--accent-soft);--fg:var(--accent)}
+.tone-folder{--bg:rgba(20,151,126,.12);--fg:#129178}
+.tone-bulb{--bg:rgba(214,138,20,.13);--fg:#C8861B}
+.tone-globe{--bg:rgba(124,92,240,.12);--fg:#7C5CF0}
+.sec-icon{background:var(--bg);color:var(--fg)}
+
+/* ── 弹窗 ────────────────────────── */
+.modal-mask{position:fixed;inset:0;background:rgba(26,34,51,.42);display:grid;place-items:center;z-index:100;padding:20px}
+.modal{background:var(--card);border-radius:18px;padding:26px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(26,34,51,.22)}
+.modal h3{font-size:18px;font-weight:700;margin-bottom:18px}
+.modal label{display:block;font-size:13px;color:var(--muted);margin-bottom:14px}
+.modal input,.modal select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit;color:var(--ink);background:var(--card);outline:0}
+.modal input:focus,.modal select:focus{border-color:var(--accent)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.modal-actions button{border-radius:11px;padding:10px 18px;font-weight:600}
+#f-cancel{background:#F2F4F7;color:var(--ink)}
+#f-save{background:var(--accent);color:#fff}
+.empty{padding:40px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+
+/* ── 页脚提示 ────────────────────────── */
+.note{margin-top:30px;padding:16px 18px;border:1px dashed var(--line);border-radius:14px;
+  color:var(--muted);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.note .ic{width:17px;height:17px;margin-top:1px;color:var(--accent)}
+footer{padding-block:34px;color:var(--muted);font-size:12px}
+@media(max-width:900px){
+  .hero-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#">
+      <span class="brand-mark">
+        <svg class="ic" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"/></svg>
+      </span>
+      <span>
+        <div class="brand-name">宝藏跳转</div>
+        <div class="brand-sub">我的网址导航</div>
+      </span>
+    </a>
+
+    <label class="topbar-search">
+      <svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>
+      <input id="search-top" type="text" placeholder="搜索网站、网址或关键词…">
+    </label>
+
+    <button class="btn-add" id="btn-add">
+      <svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg>
+      添加收藏
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 首屏 -->
+  <section class="hero">
+   <div class="hero-grid">
+    <div class="hero-copy">
+    <span class="hero-eyebrow">
+      <svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Z"/></svg>
+      收藏夹不再乱糟糟
+    </span>
+    <h1>把常去的网站，整理成一页。</h1>
+    <p>常用网址分类归好类，点开就走；找网站先搜一下，不用再翻长长的收藏夹。</p>
+
+    <label class="hero-search">
+      <svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>
+      <input id="search-hero" type="text" placeholder="输入网站名或网址，直接跳转…">
+      <button class="go" id="btn-go">搜索 / 前往</button>
+    </label>
+
+    <div class="chips">
+      <span class="chip active"><svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Z"/></svg>常用</span>
+      <span class="chip">工作办公</span>
+      <span class="chip">学习提升</span>
+      <span class="chip">生活娱乐</span>
+    </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 分类筛选 -->
+  <div class="filter-row">
+    <button class="filter-pill active" data-filter="all">全部</button>
+    <button class="filter-pill" data-filter="star">常用收藏</button>
+    <button class="filter-pill" data-filter="folder">工作办公</button>
+    <button class="filter-pill" data-filter="bulb">学习提升</button>
+    <button class="filter-pill" data-filter="globe">生活娱乐</button>
+    <span class="filter-count" id="filter-count">共 16 个收藏 · 示例数据</span>
+  </div>
+
+  <!-- 卡片由下方脚本按数据渲染 -->
+  <div id="cards-root"></div>
+
+  <div class="note">
+    <svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Z"/></svg>
+    <div>收藏保存在浏览器本地；鼠标悬停卡片可编辑或删除，搜索支持多关键词匹配并高亮结果。</div>
+  </div>
+
+  <footer>宝藏跳转 · 个人网址导航</footer>
+</main>
+
+<!-- 添加收藏弹窗 -->
+<div class="modal-mask" id="modal-mask" hidden>
+  <div class="modal">
+    <h3 id="modal-title">添加收藏</h3>
+    <label>名称
+      <input id="f-name" type="text" placeholder="例如：哔哩哔哩">
+    </label>
+    <label>网址
+      <input id="f-url" type="text" placeholder="https://www.bilibili.com">
+    </label>
+    <label>分类
+      <select id="f-cat"></select>
+    </label>
+    <label>备注（可选）
+      <input id="f-desc" type="text" placeholder="一句话说明用途">
+    </label>
+    <div class="modal-actions">
+      <button id="f-cancel" type="button">取消</button>
+      <button id="f-save" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 站点图标（favicon 本地保存；icon 为 null 时用通用地球图标兜底） */
+const ICONS={
+  star:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Z"/></svg>',
+  folder:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z"/></svg>',
+  bulb:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Z"/></svg>',
+  globe:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"/></svg>',
+  arrow:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg>',
+  edit:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M219.31,68.69l-32-32a16,16,0,0,0-22.62,0L34.69,166.69A15.92,15.92,0,0,0,30,178v48a16,16,0,0,0,16,16H94a15.92,15.92,0,0,0,11.31-4.69L219.31,91.31A16,16,0,0,0,219.31,68.69ZM82.69,206H50v-32.69L143.31,80,176,112.69ZM160,67.31,188.69,96,176,108.69,147.31,80Z"/></svg>',
+  del:'<svg class="ic" viewBox="0 0 256 256" fill="currentColor"><path d="M112,96V176a8,8,0,0,0,16,0V96a8,8,0,0,0-16,0Zm-32,0v80a8,8,0,0,0,16,0V96a8,8,0,0,0-16,0Zm128-48H168V48a16,16,0,0,0-16-16H104A16,16,0,0,0,88,48V48H48A16,16,0,0,0,32,64V80a8,8,0,0,0,16,0V64H208V80a8,8,0,0,0,16,0V64A16,16,0,0,0,208,48ZM128,176a8,8,0,0,0,8-8V96a8,8,0,0,0-16,0v72A8,8,0,0,0,128,176Zm32,0a8,8,0,0,0,8-8V96a8,8,0,0,0-16,0v72A8,8,0,0,0,160,176Z"/></svg>'
+};
+
+const categories=[
+  {key:'star',tone:'tone-star',title:'常用收藏',desc:'每天都会打开的网站',icon:'star',items:[
+    {name:'哔哩哔哩',desc:'视频、教程与日常消遣入口',url:'https://www.bilibili.com/',domain:'bilibili.com',icon:'assets/favicons/bilibili.png'},
+    {name:'豆包',desc:'字节跳动旗下 AI 智能助手',url:'https://www.doubao.com/',domain:'doubao.com',icon:'assets/favicons/doubao.png'},
+    {name:'腾讯元宝',desc:'腾讯旗下全能 AI 助手',url:'https://yuanbao.tencent.com/',domain:'yuanbao.tencent.com',icon:'assets/favicons/yuanbao.png'},
+    {name:'GitHub',desc:'代码仓库与开源项目托管平台',url:'https://github.com/',domain:'github.com',icon:null},
+    {name:'快手',desc:'短视频与日常消遣',url:'https://www.kuaishou.com/brilliant',domain:'kuaishou.com',icon:'assets/favicons/kuaishou.png'},
+    {name:'PICUI 图床',desc:'云上相册与图片外链图床',url:'https://picui.cn/',domain:'picui.cn',icon:'assets/favicons/picui.png'}
+  ]},
+  {key:'folder',tone:'tone-folder',title:'工作办公',desc:'办案、文档与日常办公工具',icon:'folder',items:[
+    {name:'调解办案系统',desc:'新疆维吾尔自治区调解办案系统',url:'https://xjtj.justice.org.cn:82/business/#/business/mbm.Case@ng-search-handle',domain:'xjtj.justice.org.cn:82',icon:null},
+    {name:'基层司法行政门户',desc:'新疆基层司法行政统一门户',url:'https://xjtj.justice.org.cn:82/cloud/#/index',domain:'xjtj.justice.org.cn:82',icon:null},
+    {name:'司法部统计管理系统',desc:'司法部统计填报与报表查询',url:'https://tjtb.moj.gov.cn/#/home',domain:'tjtb.moj.gov.cn',icon:null},
+    {name:'4D 车道线文档',desc:'行车泊车静态交通要素标注规范（飞书）',url:'https://tcnoee7oke0y.feishu.cn/wiki/Da0vwQJi8iHOMRkQJyNcLXX1nid',domain:'tcnoee7oke0y.feishu.cn',icon:null},
+    {name:'QQ 邮箱',desc:'QQ 邮箱网页版登录与收发',url:'https://mail.qq.com/',domain:'mail.qq.com',icon:'assets/favicons/qqmail.png'},
+    {name:'国家通用语言评估',desc:'国家通用语言能力评估管理系统',url:'https://ks.xjslwt.com/',domain:'ks.xjslwt.com',icon:'assets/favicons/yuyan.png'}
+  ]},
+  {key:'bulb',tone:'tone-bulb',title:'学习提升',desc:'学课程、查资料、记笔记',icon:'bulb',items:[
+    {name:'国家开放大学学习网',desc:'国开在线课程与学习平台',url:'https://www.ouchn.cn/',domain:'ouchn.cn',icon:'assets/favicons/ouchn.png'},
+    {name:'国通语学习系统',desc:'国家通用语言文字学习系统',url:'https://aksgty.xjlll.net/login',domain:'aksgty.xjlll.net',icon:'assets/favicons/guotongyu.png'},
+    {name:'我的技术博客',desc:'个人 GitHub Pages 站点',url:'https://nesay-yasen.github.io/pt/',domain:'nesay-yasen.github.io',icon:null},
+    {name:'音乐外链生成',desc:'远方音乐外链与歌曲下载获取',url:'https://mp3.ltyuanfang.cn/',domain:'mp3.ltyuanfang.cn',icon:'assets/favicons/music.png'}
+  ]},
+  {key:'globe',tone:'tone-globe',title:'生活娱乐',desc:'网盘、游戏与实用小工具',icon:'globe',items:[
+    {name:'夸克网盘',desc:'夸克网盘资源分享与存储',url:'https://pan.quark.cn/',domain:'pan.quark.cn',icon:'assets/favicons/quark.png'},
+    {name:'Steam 游戏库',desc:'Steam 游戏查询与管理工具',url:'https://steamui.com/',domain:'steamui.com',icon:null},
+    {name:'油猴脚本下载',desc:'Greasy Fork 用户脚本仓库',url:'https://greasyfork.org/zh-CN',domain:'greasyfork.org',icon:null},
+    {name:'图片处理工具',desc:'在线改图片比例与尺寸调整',url:'https://www.imageresizer.work/zh/change-image-aspect-ratio',domain:'imageresizer.work',icon:'assets/favicons/imgtool.png'}
+  ]}
+];
+
+/* 本地持久化：首次用默认数据，之后以 localStorage 为准 */
+const LS_KEY='nav-categories-v1';
+let cats=loadCats();
+let activeFilter='all';
+let keyword='';
+
+function loadCats(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(LS_KEY));
+    if(Array.isArray(saved)&&saved.length) return saved;
+  }catch(e){}
+  return categories;
+}
+function saveCats(){ try{localStorage.setItem(LS_KEY,JSON.stringify(cats));}catch(e){} }
+
+function tileHtml(item){
+  return item.icon
+    ? `<span class="tile"><img src="${item.icon}" alt="${item.name} 站点图标" loading="lazy"></span>`
+    : `<span class="tile">${ICONS.globe}</span>`;
+}
+
+function esc(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function tokenize(q){ return q.trim().toLowerCase().split(/\s+/).filter(Boolean); }
+
+function matchIt(it,tokens){
+  if(!tokens.length) return true;
+  const hay=(it.name+' '+it.desc+' '+it.domain).toLowerCase();
+  return tokens.every(t=>hay.includes(t));
+}
+
+function hl(text,tokens){
+  let out=esc(text);
+  tokens.forEach(t=>{
+    if(!t) return;
+    out=out.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');
+  });
+  return out;
+}
+
+function score(it,tokens){
+  if(!tokens.length) return 0;
+  const n=it.name.toLowerCase();
+  let s=0;
+  tokens.forEach(t=>{ if(n.startsWith(t)) s+=2; else if(n.includes(t)) s+=1; });
+  return -s;
+}
+
+let editTarget=null; // {catKey, item}
+
+function render(){
+  const tokens=tokenize(keyword);
+  const root=document.getElementById('cards-root');
+  let total=0;
+  const html=cats.map(cat=>{
+    if(activeFilter!=='all'&&cat.key!==activeFilter) return '';
+    const items=cat.items.filter(it=>matchIt(it,tokens)).sort((a,b)=>score(a,tokens)-score(b,tokens));
+    if(!items.length) return '';
+    total+=items.length;
+    return `
+    <section class="section ${cat.tone}" data-cat="${cat.key}">
+      <div class="sec-head">
+        <span class="sec-icon">${ICONS[cat.icon]}</span>
+        <h2>${cat.title}</h2>
+        <span class="desc">${cat.desc}</span>
+      </div>
+      <div class="grid">
+        ${items.map((it,idx)=>`
+        <div class="card">
+          <a class="card-link" href="${esc(it.url)}" target="_blank" rel="noopener">
+            ${tileHtml(it)}
+            <span class="card-body">
+              <span class="card-name">${hl(it.name,tokens)}</span>
+              <span class="card-desc">${hl(it.desc||'—',tokens)}</span>
+              <span class="card-domain">${hl(it.domain,tokens)}</span>
+            </span>
+          </a>
+          <div class="card-actions">
+            <button class="act" title="编辑" data-act="edit" data-cat="${cat.key}" data-idx="${cat.items.indexOf(it)}">${ICONS.edit}</button>
+            <button class="act act-del" title="删除" data-act="del" data-cat="${cat.key}" data-idx="${cat.items.indexOf(it)}">${ICONS.del}</button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  }).join('');
+  root.innerHTML=html||`<div class="empty">没有匹配「${esc(keyword.trim())}」的收藏，换个关键词试试。</div>`;
+  document.getElementById('filter-count').textContent=`共 ${total} 个收藏 · 来自你的浏览器收藏`;
+}
+
+render();
+
+/* ── 搜索：两个搜索框联动，实时过滤卡片 ── */
+const inpTop=document.getElementById('search-top');
+const inpHero=document.getElementById('search-hero');
+function onSearch(v){
+  keyword=v;
+  inpTop.value=v; inpHero.value=v;
+  render();
+}
+inpTop.addEventListener('input',e=>onSearch(e.target.value));
+inpHero.addEventListener('input',e=>onSearch(e.target.value));
+
+function goFirst(){
+  const tokens=tokenize(keyword);
+  if(!tokens.length) return;
+  const first=cats.flatMap(c=>c.items).find(it=>matchIt(it,tokens));
+  if(first) window.open(first.url,'_blank','noopener');
+}
+document.getElementById('btn-go').addEventListener('click',goFirst);
+[inpHero,inpTop].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')goFirst();}));
+
+/* ── 分类筛选 ── */
+const pills=[...document.querySelectorAll('.filter-pill')];
+pills.forEach(p=>p.addEventListener('click',()=>{
+  pills.forEach(x=>x.classList.remove('active'));
+  p.classList.add('active');
+  activeFilter=p.dataset.filter;
+  render();
+}));
+
+/* ── 添加 / 编辑收藏弹窗 ── */
+const mask=document.getElementById('modal-mask');
+const fCat=document.getElementById('f-cat');
+const modalTitle=document.getElementById('modal-title');
+
+function openModal(catKey,item){
+  fCat.innerHTML=cats.map(c=>`<option value="${c.key}">${c.title}</option>`).join('');
+  if(item){
+    editTarget={catKey,item};
+    modalTitle.textContent='编辑收藏';
+    document.getElementById('f-name').value=item.name;
+    document.getElementById('f-url').value=item.url;
+    document.getElementById('f-desc').value=item.desc||'';
+    fCat.value=catKey;
+  }else{
+    editTarget=null;
+    modalTitle.textContent='添加收藏';
+    ['f-name','f-url','f-desc'].forEach(id=>document.getElementById(id).value='');
+  }
+  mask.hidden=false;
+  document.getElementById('f-name').focus();
+}
+function closeModal(){ mask.hidden=true; editTarget=null; }
+document.getElementById('btn-add').addEventListener('click',()=>openModal(null,null));
+document.getElementById('f-cancel').addEventListener('click',closeModal);
+mask.addEventListener('click',e=>{ if(e.target===mask) closeModal(); });
+
+document.getElementById('f-save').addEventListener('click',()=>{
+  const name=document.getElementById('f-name').value.trim();
+  let url=document.getElementById('f-url').value.trim();
+  const desc=document.getElementById('f-desc').value.trim();
+  if(!name||!url){ alert('请填写名称和网址'); return; }
+  if(!/^https?:\/\//i.test(url)) url='https://'+url;
+  const domain=url.replace(/^https?:\/\//,'').split('/')[0];
+  if(editTarget){
+    const it=editTarget.item;
+    it.name=name; it.url=url; it.domain=domain; it.desc=desc;
+    if(editTarget.catKey!==fCat.value){
+      const from=cats.find(c=>c.key===editTarget.catKey);
+      from.items=from.items.filter(x=>x!==it);
+      cats.find(c=>c.key===fCat.value).items.push(it);
+    }
+  }else{
+    cats.find(c=>c.key===fCat.value).items.push({name,url,domain,desc,icon:null});
+  }
+  saveCats(); render(); closeModal();
+});
+
+/* ── 卡片编辑 / 删除（事件委托） ── */
+document.getElementById('cards-root').addEventListener('click',e=>{
+  const btn=e.target.closest('.act');
+  if(!btn) return;
+  e.preventDefault();
+  const cat=cats.find(c=>c.key===btn.dataset.cat);
+  const it=cat.items[Number(btn.dataset.idx)];
+  if(!it) return;
+  if(btn.dataset.act==='edit') openModal(cat.key,it);
+  else if(btn.dataset.act==='del'){
+    if(confirm(`确定删除「${it.name}」吗？`)){
+      cat.items=cat.items.filter(x=>x!==it);
+      saveCats(); render();
+    }
+  }
+});
+</script>
+</body>
+</html>
+
